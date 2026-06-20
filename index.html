@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-default">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>감성 일기장 - 오늘의 나를 마주하는 공간</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Nanum+Myeongjo:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Background Ambient Gradients -->
+  <div class="ambient-glow" id="ambientGlow"></div>
+  
+  <!-- App Container (Simulating high-fidelity Phone Frame on Desktop) -->
+  <div class="app-device-wrapper">
+    <div class="phone-notch"></div>
+    <div class="app-container">
+      
+      <!-- Lockscreen / Passcode Overlay -->
+      <div id="lockscreen" class="lockscreen-overlay hidden">
+        <div class="lockscreen-content">
+          <div class="lockscreen-logo">
+            <div class="logo-icon-wrap">
+              <i data-lucide="lock" class="lock-icon"></i>
+            </div>
+            <h2>비밀번호 입력</h2>
+            <p id="lock-msg">기록을 안전하게 보관 중입니다.</p>
+          </div>
+          
+          <!-- PIN Indicator Dots -->
+          <div class="pin-dots">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+
+          <!-- Lock Keyboard -->
+          <div class="pin-keyboard">
+            <button class="key-btn" data-val="1">1</button>
+            <button class="key-btn" data-val="2">2</button>
+            <button class="key-btn" data-val="3">3</button>
+            <button class="key-btn" data-val="4">4</button>
+            <button class="key-btn" data-val="5">5</button>
+            <button class="key-btn" data-val="6">6</button>
+            <button class="key-btn" data-val="7">7</button>
+            <button class="key-btn" data-val="8">8</button>
+            <button class="key-btn" data-val="9">9</button>
+            <button class="key-btn action" id="btn-biometric">
+              <i data-lucide="fingerprint"></i>
+            </button>
+            <button class="key-btn" data-val="0">0</button>
+            <button class="key-btn action" id="btn-backspace">
+              <i data-lucide="delete"></i>
+            </button>
+          </div>
+
+          <div id="lockout-cooldown" class="lockout-timer hidden">
+            다시 시도 가능 시간: <span id="cooldown-seconds">30</span>초
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Header Bar -->
+      <header class="app-header">
+        <div class="header-logo">
+          <span class="logo-emoji">✨</span>
+          <h1 class="logo-title">MOMENT</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-subscription" class="pro-badge-btn">
+            <span class="pro-pill">PRO</span>
+          </button>
+          <button id="btn-quick-theme" class="icon-btn-header" title="테마 변경">
+            <i data-lucide="palette"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- App Main Content Area -->
+      <main class="app-main">
+        
+        <!-- ==================== HOME VIEW ==================== -->
+        <section id="view-home" class="tab-view active">
+          <div class="hero-section">
+            <p class="hero-date" id="home-date">2026년 6월 20일 토요일</p>
+            <h2 class="hero-greeting">오늘 하루는 어땠나요?</h2>
+            <p class="hero-subtext">나를 마주하고 감정을 고요히 담아보세요.</p>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="home-stats-grid">
+            <div class="stat-card glass-card">
+              <div class="stat-icon-wrap joy-bg">
+                <i data-lucide="flame" class="stat-icon text-joy"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-num" id="stat-streak">0</span>
+                <span class="stat-label">연속 작성일</span>
+              </div>
+            </div>
+            <div class="stat-card glass-card">
+              <div class="stat-icon-wrap calm-bg">
+                <i data-lucide="book-open" class="stat-icon text-calm"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-num" id="stat-count">0</span>
+                <span class="stat-label">전체 기록 수</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Mood Summary Box -->
+          <div class="mood-summary-box glass-card" id="today-summary-box">
+            <div class="summary-box-header">
+              <span class="badge">오늘의 요약</span>
+              <span class="recent-time" id="last-edited-time">작성 이력 없음</span>
+            </div>
+            <div class="summary-box-body" id="today-summary-content">
+              <div class="empty-today-text">
+                오늘의 첫 감정 일기를 남겨보세요. 하루가 기록되면 이곳에 감정 상태가 정리됩니다.
+              </div>
+            </div>
+            <button class="action-btn-primary w-full mt-4" id="btn-home-write">
+              <i data-lucide="edit-3"></i>
+              <span>일기 작성하기</span>
+            </button>
+          </div>
+
+          <!-- Recent Entries Feed -->
+          <div class="recent-feed-section">
+            <div class="feed-header">
+              <h3>최근 기록</h3>
+              <button class="text-link-btn" id="btn-home-more">더보기</button>
+            </div>
+            <div class="feed-list" id="home-recent-feed">
+              <!-- Cards dynamically inserted here -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== RECORDS VIEW ==================== -->
+        <section id="view-records" class="tab-view hidden">
+          <!-- View Toggle Segment -->
+          <div class="segmented-control">
+            <button class="seg-btn active" data-target="calendar">
+              <i data-lucide="calendar"></i>
+              <span>달력</span>
+            </button>
+            <button class="seg-btn" data-target="list">
+              <i data-lucide="list"></i>
+              <span>리스트</span>
+            </button>
+          </div>
+
+          <!-- Calendar Subview -->
+          <div id="subview-calendar" class="records-subview active">
+            <div class="calendar-header-controls">
+              <button class="icon-btn" id="cal-prev-month">
+                <i data-lucide="chevron-left"></i>
+              </button>
+              <h3 id="cal-title" class="calendar-month-title">2026년 6월</h3>
+              <button class="icon-btn" id="cal-next-month">
+                <i data-lucide="chevron-right"></i>
+              </button>
+            </div>
+
+            <!-- Calendar Container -->
+            <div class="calendar-card glass-card">
+              <div class="calendar-weekdays">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div class="calendar-days-grid" id="calendar-grid">
+                <!-- Days will be dynamically generated -->
+              </div>
+            </div>
+
+            <!-- Selected Date Mini Detail Panel -->
+            <div id="calendar-detail-card" class="selected-day-preview hidden">
+              <!-- Preview card here -->
+            </div>
+          </div>
+
+          <!-- List Subview -->
+          <div id="subview-list" class="records-subview hidden">
+            <!-- Search & Filters -->
+            <div class="search-filter-container glass-card">
+              <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="키워드나 내용 검색...">
+              </div>
+              
+              <!-- Mood Filter Quick Chips -->
+              <div class="mood-chips-scroll">
+                <span class="mood-chip" data-mood="joy">기쁨</span>
+                <span class="mood-chip" data-mood="sadness">슬픔</span>
+                <span class="mood-chip" data-mood="anger">분노</span>
+                <span class="mood-chip" data-mood="anxiety">불안</span>
+                <span class="mood-chip" data-mood="calm">평온</span>
+              </div>
+            </div>
+
+            <div class="list-results-info">
+              <span id="list-count-text">총 0개의 기록</span>
+            </div>
+
+            <!-- Scrollable list of entries -->
+            <div class="records-list" id="records-list-container">
+              <!-- Dynamically populated entries -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== WRITE VIEW ==================== -->
+        <section id="view-write" class="tab-view hidden">
+          <div class="write-header-flow">
+            <span class="step-indicator">기록하기</span>
+            <h2 class="write-heading">지금 내 마음의 계절은 어떤가요?</h2>
+          </div>
+
+          <!-- Phase 1: Emotion Wheel Select -->
+          <div class="write-card glass-card">
+            <label class="form-label">1. 감정 선택</label>
+            <div class="emotion-wheel-container">
+              <div class="emotion-wheel" id="emotion-wheel">
+                <!-- Slices for Primary Emotions -->
+                <div class="wheel-slice joy" data-mood="joy">
+                  <div class="slice-content">
+                    <span class="slice-emoji">☀️</span>
+                    <span class="slice-name">기쁨</span>
+                  </div>
+                </div>
+                <div class="wheel-slice sadness" data-mood="sadness">
+                  <div class="slice-content">
+                    <span class="slice-emoji">🌧️</span>
+                    <span class="slice-name">슬픔</span>
+                  </div>
+                </div>
+                <div class="wheel-slice anger" data-mood="anger">
+                  <div class="slice-content">
+                    <span class="slice-emoji">🔥</span>
+                    <span class="slice-name">분노</span>
+                  </div>
+                </div>
+                <div class="wheel-slice anxiety" data-mood="anxiety">
+                  <div class="slice-content">
+                    <span class="slice-emoji">🔮</span>
+                    <span class="slice-name">불안</span>
+                  </div>
+                </div>
+                <div class="wheel-slice calm" data-mood="calm">
+                  <div class="slice-content">
+                    <span class="slice-emoji">🍃</span>
+                    <span class="slice-name">평온</span>
+                  </div>
+                </div>
+                <div class="wheel-center">
+                  <span class="center-instruction">감정 선택</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Secondary Emotion Tags (Populates on primary click) -->
+            <div id="sub-emotion-box" class="sub-emotion-wrapper hidden">
+              <p class="sub-label">조금 더 자세한 감정을 골라주세요 (선택):</p>
+              <div class="sub-emotion-chips" id="sub-emotion-chips-container">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 2: Intensity Slider -->
+          <div class="write-card glass-card mt-4">
+            <div class="slider-header">
+              <label class="form-label">2. 감정 강도 설정</label>
+              <span class="intensity-value" id="intensity-display">3단계 (보통)</span>
+            </div>
+            <div class="intensity-slider-wrap">
+              <input type="range" id="intensity-input" min="1" max="5" value="3" step="1">
+              <div class="slider-ticks">
+                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              </div>
+            </div>
+            <div class="intensity-emojis">
+              <span class="intensity-emoji-item" data-val="1">🌱</span>
+              <span class="intensity-emoji-item" data-val="2">🌿</span>
+              <span class="intensity-emoji-item active" data-val="3">🌳</span>
+              <span class="intensity-emoji-item" data-val="4">🌸</span>
+              <span class="intensity-emoji-item" data-val="5">✨</span>
+            </div>
+          </div>
+
+          <!-- Phase 3: Daily Prompt & Text Input -->
+          <div class="write-card glass-card mt-4">
+            <div class="prompt-box" id="daily-prompt-box">
+              <div class="prompt-header">
+                <span class="prompt-title">✍️ 오늘의 감성 프롬프트</span>
+                <button class="icon-btn text-xs" id="btn-refresh-prompt" title="다른 질문 보기">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="prompt-question" id="prompt-question-text">
+                오늘 하루 중 가장 나를 웃게 만들었던 순간은 언제인가요?
+              </p>
+            </div>
+
+            <label class="form-label mt-4">3. 오늘의 일기</label>
+            <textarea id="diary-textarea" class="diary-input" rows="8" placeholder="이곳에 자유롭게 오늘의 생각과 마주한 감정을 남겨보세요. 글꼴과 분위기는 감정에 맞추어 자동으로 변화합니다."></textarea>
+          </div>
+
+          <!-- Phase 4: Image Attachment & Weather -->
+          <div class="write-card glass-card mt-4">
+            <div class="form-row">
+              <div class="form-col">
+                <label class="form-label">
+                  <i data-lucide="image" class="inline-icon"></i>
+                  <span>사진 첨부</span>
+                  <span class="badge badge-sub" id="photo-count-badge">최대 1장</span>
+                </label>
+                <div class="image-uploader-grid">
+                  <div class="image-preview-container" id="image-previews">
+                    <!-- Dynamically populated file previews -->
+                  </div>
+                  <label class="upload-trigger-btn" id="btn-upload-trigger">
+                    <i data-lucide="plus"></i>
+                    <input type="file" id="diary-file-input" accept="image/*" multiple class="hidden">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row mt-4">
+              <div class="form-col">
+                <label class="form-label">
+                  <i data-lucide="cloud-sun" class="inline-icon"></i>
+                  <span>오늘의 날씨</span>
+                </label>
+                <div class="weather-selector">
+                  <button class="weather-btn active" data-weather="sunny" title="맑음">☀️</button>
+                  <button class="weather-btn" data-weather="cloudy" title="흐림">☁️</button>
+                  <button class="weather-btn" data-weather="rainy" title="비">🌧️</button>
+                  <button class="weather-btn" data-weather="snowy" title="눈">❄️</button>
+                  <button class="weather-btn" data-weather="windy" title="바람">💨</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="editor-actions mt-6 mb-8">
+            <button class="action-btn-secondary" id="btn-save-draft">임시저장</button>
+            <button class="action-btn-primary flex-1" id="btn-save-diary">
+              <i data-lucide="check"></i>
+              <span>일기 저장하기</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== INSIGHTS VIEW ==================== -->
+        <section id="view-insights" class="tab-view hidden">
+          <div class="insights-header">
+            <span class="step-indicator">감정 분석</span>
+            <h2>내 마음의 흔적들</h2>
+          </div>
+
+          <!-- Period Toggle (Free: 7 days locked, Pro: 30 days/All) -->
+          <div class="segmented-control mt-4">
+            <button class="seg-btn active" data-period="7">최근 7일</button>
+            <button class="seg-btn" data-period="30" id="insights-btn-30">
+              <span>최근 30일</span>
+              <i data-lucide="lock" class="pro-inline-lock"></i>
+            </button>
+            <button class="seg-btn" data-period="all" id="insights-btn-all">
+              <span>전체 기간</span>
+              <i data-lucide="lock" class="pro-inline-lock"></i>
+            </button>
+          </div>
+
+          <!-- Mood Trend Line Chart -->
+          <div class="chart-card glass-card mt-4">
+            <h4>📈 감정 흐름 추이</h4>
+            <p class="chart-desc">하루의 최고 감정 강도를 기반으로 한 추이입니다.</p>
+            <div class="chart-wrapper">
+              <canvas id="moodLineChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Mood Distribution Doughnut Chart -->
+          <div class="chart-card glass-card mt-4">
+            <h4>📊 감정 분포 비율</h4>
+            <div class="chart-wrapper">
+              <canvas id="moodDoughnutChart"></canvas>
+            </div>
+          </div>
+
+          <!-- TOP 3 Mood List Card -->
+          <div class="top-moods-card glass-card mt-4">
+            <h4>🏆 가장 많이 느낀 감정 TOP 3</h4>
+            <div class="top-moods-list" id="top-moods-list-container">
+              <!-- Dynamically populated top emotions -->
+            </div>
+          </div>
+
+          <!-- Monthly Report Card (Pro locked / unlocked) -->
+          <div class="monthly-report-card glass-card mt-4 pro-feature-card">
+            <div class="pro-overlay-lock" id="monthly-report-lock">
+              <i data-lucide="lock" class="pro-lock-big"></i>
+              <h3>월간 리포트 분석 (PRO)</h3>
+              <p>이번 달 주요 단어 시각화와 AI 감정 요약 분석을 제공합니다.</p>
+              <button class="action-btn-primary btn-trigger-pro">Pro 업그레이드 하기</button>
+            </div>
+            
+            <div class="report-unlocked-content hidden" id="monthly-report-unlocked">
+              <div class="report-header">
+                <h3>이번 달 감정 회고 리포트</h3>
+                <span class="report-badge">PRO ANALYTICS</span>
+              </div>
+              <div class="report-summary-text" id="report-summary-box">
+                이번 달 작성된 일기가 충분하지 않습니다. 적어도 3개 이상의 기록이 쌓이면 AI 분석 리포트와 감정 단어 클라우드가 활성화됩니다.
+              </div>
+              
+              <!-- Word Cloud visual representation -->
+              <div class="word-cloud-wrapper mt-4 hidden" id="word-cloud-box">
+                <h5>가장 많이 언급된 키워드</h5>
+                <div class="word-cloud" id="word-cloud-container">
+                  <!-- Dynamically populated absolute positioned text spans -->
+                </div>
+              </div>
+
+              <button class="action-btn-secondary w-full mt-4" id="btn-export-report">
+                <i data-lucide="download"></i>
+                <span>리포트 이미지 저장</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SETTINGS VIEW ==================== -->
+        <section id="view-settings" class="tab-view hidden">
+          <div class="settings-header">
+            <h2>설정</h2>
+          </div>
+
+          <!-- Subscription Badge Panel -->
+          <div class="settings-panel sub-promo-panel glass-card mt-4" id="settings-pro-card">
+            <div class="sub-promo-info">
+              <h3>Moment Pro 구독 정보</h3>
+              <p id="pro-status-desc">무료 플랜 이용 중</p>
+            </div>
+            <button class="action-btn-primary btn-trigger-pro" id="btn-settings-upgrade">업그레이드</button>
+          </div>
+
+          <!-- App Lock Configuration Group -->
+          <div class="settings-group glass-card mt-4">
+            <h4>🔒 보안 및 프라이버시</h4>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <span>앱 잠금 활성화</span>
+                <p class="settings-row-sub">앱을 열 때 암호를 입력합니다.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-lock-toggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            
+            <div class="lock-detail-config hidden" id="lock-detail-settings">
+              <div class="settings-row">
+                <div class="settings-row-label">
+                  <span>비밀번호 PIN 설정 (4자리)</span>
+                </div>
+                <div class="pin-input-group">
+                  <input type="password" maxlength="1" class="pin-setting-field" id="pin-field-1" placeholder="•">
+                  <input type="password" maxlength="1" class="pin-setting-field" id="pin-field-2" placeholder="•">
+                  <input type="password" maxlength="1" class="pin-setting-field" id="pin-field-3" placeholder="•">
+                  <input type="password" maxlength="1" class="pin-setting-field" id="pin-field-4" placeholder="•">
+                </div>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-label">
+                  <span>생체인증 허용</span>
+                  <p class="settings-row-sub">FaceID / TouchID 사용 시도</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-biometrics-toggle" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-label">
+                  <span>잠금 지연 시간</span>
+                </div>
+                <select class="select-dropdown" id="setting-lock-delay">
+                  <option value="0">즉시</option>
+                  <option value="60">1분 후</option>
+                  <option value="300">5분 후</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Appearance Group -->
+          <div class="settings-group glass-card mt-4">
+            <h4>🎨 화면 및 디자인</h4>
+            
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <span>다크 모드</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-darkmode-toggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <!-- Custom Theme Editor (Pro Only) -->
+            <div class="theme-editor-section mt-2">
+              <div class="settings-row-label">
+                <span>커스텀 테마 선택 (PRO)</span>
+                <i data-lucide="lock" class="pro-inline-lock" id="theme-editor-lock-icon"></i>
+              </div>
+              <div class="custom-themes-grid disabled-panel" id="custom-theme-selector-grid">
+                <div class="theme-option theme-rose active" data-theme="rose" title="로즈"></div>
+                <div class="theme-option theme-ocean" data-theme="ocean" title="오션"></div>
+                <div class="theme-option theme-forest" data-theme="forest" title="포레스트"></div>
+                <div class="theme-option theme-sunset" data-theme="sunset" title="선셋"></div>
+                <div class="theme-option theme-aurora" data-theme="aurora" title="오로라"></div>
+              </div>
+            </div>
+
+            <!-- Custom Fonts (Pro Only) -->
+            <div class="settings-row mt-4">
+              <div class="settings-row-label">
+                <span>일기 서체 설정</span>
+              </div>
+              <select class="select-dropdown font-dropdown" id="setting-font" disabled>
+                <option value="notosans">Noto Sans KR (기본)</option>
+                <option value="serif">Nanum Myeongjo (명조체 - PRO)</option>
+                <option value="handwriting">Simulated Handwriting (손글씨 - PRO)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Reminders Group -->
+          <div class="settings-group glass-card mt-4">
+            <h4>⏰ 일기 쓰기 리마인더</h4>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <span>매일 알림 수신</span>
+                <p class="settings-row-sub">일기 습관 형성을 돕는 푸시 알림</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-reminder-toggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            
+            <div class="reminder-detail-config hidden" id="reminder-detail-settings">
+              <div class="settings-row">
+                <div class="settings-row-label">
+                  <span>알림 시간</span>
+                </div>
+                <input type="time" class="time-picker-field" id="setting-reminder-time" value="21:00">
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-label">
+                  <span>알림 문구 톤</span>
+                </div>
+                <select class="select-dropdown" id="setting-reminder-tone">
+                  <option value="warm">따뜻한 위로 톤</option>
+                  <option value="simple">간결하고 직관적인 톤</option>
+                  <option value="funny">유머러스하고 친근한 톤</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Management Group -->
+          <div class="settings-group glass-card mt-4 mb-8">
+            <h4>💾 데이터 동기화 및 백업</h4>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <span>로컬 데이터 백업 받기</span>
+                <p class="settings-row-sub">작성한 전체 일기를 백업 파일(.json)로 내려받습니다.</p>
+              </div>
+              <button class="action-btn-secondary" id="btn-backup-export">
+                <i data-lucide="download"></i>
+                <span>내보내기</span>
+              </button>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-label">
+                <span>로컬 데이터 복원하기</span>
+                <p class="settings-row-sub">백업 파일을 업로드하여 일기를 복원합니다.</p>
+              </div>
+              <label class="action-btn-secondary custom-file-upload">
+                <i data-lucide="upload"></i>
+                <span>가져오기</span>
+                <input type="file" id="btn-backup-import" accept=".json" class="hidden">
+              </label>
+            </div>
+            
+            <div class="settings-row border-t-card mt-4 pt-4">
+              <div class="settings-row-label">
+                <span>클라우드 동기화 (PRO)</span>
+                <p class="settings-row-sub">실시간 자동 백업 및 복원</p>
+              </div>
+              <label class="toggle-switch disabled-toggle">
+                <input type="checkbox" id="setting-cloud-toggle" disabled>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="app-navbar">
+        <button class="nav-item active" data-view="home">
+          <i data-lucide="home"></i>
+          <span>홈</span>
+        </button>
+        <button class="nav-item" data-view="records">
+          <i data-lucide="calendar"></i>
+          <span>기록</span>
+        </button>
+        <div class="nav-center-write" data-view="write">
+          <button class="nav-write-btn" id="btn-nav-write-action">
+            <i data-lucide="plus"></i>
+          </button>
+        </div>
+        <button class="nav-item" data-view="insights">
+          <i data-lucide="bar-chart-2"></i>
+          <span>분석</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <i data-lucide="settings"></i>
+          <span>설정</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- ==================== DETAILED DIARY MODAL ==================== -->
+  <div id="modal-diary-detail" class="modal-overlay hidden">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <div class="modal-date-info">
+          <span class="detail-badge" id="modal-detail-weather">☀️ 맑음</span>
+          <span class="detail-date" id="modal-detail-date">2026.06.20</span>
+        </div>
+        <button class="icon-btn" id="btn-close-detail-modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-scroll">
+        <!-- Emotions Banner -->
+        <div class="detail-mood-banner" id="modal-detail-mood-banner">
+          <div class="detail-mood-meta">
+            <span class="detail-mood-emoji" id="modal-detail-mood-emoji">🌳</span>
+            <div>
+              <h4 id="modal-detail-mood-name">기쁨 (3단계)</h4>
+              <p id="modal-detail-sub-emotions">행복함, 신남</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carousel for attached photos -->
+        <div class="detail-photos-carousel hidden" id="modal-detail-photos-carousel">
+          <div class="carousel-track" id="modal-detail-carousel-track">
+            <!-- Dynamically populated <img> tags -->
+          </div>
+          <div class="carousel-dots" id="modal-detail-carousel-dots">
+            <!-- Dynamically populated slider indicators -->
+          </div>
+        </div>
+
+        <!-- Diary Text Body -->
+        <div class="detail-text-body" id="modal-detail-text">
+          <!-- Text content -->
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="modal-footer-actions">
+        <button class="action-btn-danger" id="btn-delete-diary">
+          <i data-lucide="trash-2"></i>
+          <span>삭제</span>
+        </button>
+        <button class="action-btn-secondary" id="btn-share-diary">
+          <i data-lucide="share-2"></i>
+          <span>공유</span>
+        </button>
+        <button class="action-btn-primary flex-grow" id="btn-edit-diary">
+          <i data-lucide="edit"></i>
+          <span>수정하기</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PREMIUM UPGRADE MODAL ==================== -->
+  <div id="modal-pro-checkout" class="modal-overlay hidden">
+    <div class="modal-card glass-card pro-checkout-modal">
+      <div class="modal-header">
+        <div class="pro-header-brand">
+          <span class="pro-star">⭐</span>
+          <h3>MOMENT PRO</h3>
+        </div>
+        <button class="icon-btn" id="btn-close-pro-modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-scroll">
+        <div class="pro-hero">
+          <h2>오늘 하루를 더 깊이 분석하고 기록하세요</h2>
+          <p>Pro 구독자가 되어 모든 혜택을 즉시 누려보세요.</p>
+        </div>
+
+        <!-- Features Matrix -->
+        <div class="pro-features-grid">
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>사진 첨부 최대 3장</h5>
+              <p>하루의 추억을 더 풍성하게 (무료 버전은 1장)</p>
+            </div>
+          </div>
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>월간 AI 분석 리포트</h5>
+              <p>이번 달 감정 변화 키워드 및 패턴 자동 분석</p>
+            </div>
+          </div>
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>전체 기간 감정 그래프</h5>
+              <p>기록 시작부터 지금까지의 모든 통계를 한눈에</p>
+            </div>
+          </div>
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>추가 디자인 테마 및 폰트</h5>
+              <p>로즈, 오션, 포레스트 등 5가지 테마 및 명조/손글씨체</p>
+            </div>
+          </div>
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>실시간 클라우드 백업</h5>
+              <p>기기 이전에도 걱정 없는 완벽 동기화</p>
+            </div>
+          </div>
+          <div class="pro-feature-item">
+            <i data-lucide="check-circle" class="pro-feat-icon text-joy"></i>
+            <div>
+              <h5>광고 제거</h5>
+              <p>기록에만 온전히 몰입하는 환경 제공</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pricing Toggle Plans -->
+        <div class="pro-plans-selection">
+          <label class="plan-card active" id="plan-annual-card">
+            <input type="radio" name="pro-plan" value="annual" checked class="hidden">
+            <div class="plan-details">
+              <span class="plan-title">연간 구독 플랜</span>
+              <span class="plan-price">₩39,000 / 년</span>
+              <span class="plan-desc">매월 ₩3,250 꼴</span>
+            </div>
+            <div class="plan-discount-badge">34% 할인</div>
+          </label>
+
+          <label class="plan-card" id="plan-monthly-card">
+            <input type="radio" name="pro-plan" value="monthly" class="hidden">
+            <div class="plan-details">
+              <span class="plan-title">월간 구독 플랜</span>
+              <span class="plan-price">₩4,900 / 월</span>
+              <span class="plan-desc">언제든 해지 가능</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Action Button simulating Apple Pay / Google Play Sheets -->
+      <div class="modal-footer-actions column-layout">
+        <button class="action-btn-primary w-full highlight-pulse" id="btn-pro-pay-action">
+          <i data-lucide="credit-card"></i>
+          <span id="btn-pay-text">연간 구독 시작하기 (₩39,000)</span>
+        </button>
+        <p class="purchase-terms">구독 결제 시 이용약관 및 개인정보처리방침에 동의한 것으로 간주됩니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulated OS Apple Pay/Google Play Billing Drawer -->
+  <div id="simulated-billing-drawer" class="billing-drawer hidden">
+    <div class="billing-content">
+      <div class="billing-header">
+        <div class="flex items-center gap-2">
+          <span class="billing-pay-logo">💳</span>
+          <span class="billing-pay-title">간편 인앱 결제</span>
+        </div>
+        <button id="btn-close-billing-drawer" class="icon-btn-sm"><i data-lucide="x"></i></button>
+      </div>
+      <div class="billing-body">
+        <div class="payment-summary">
+          <div class="payment-item-row">
+            <span>상품명</span>
+            <span class="font-semibold text-right" id="billing-product-name">Moment Pro 연간 구독권</span>
+          </div>
+          <div class="payment-item-row mt-2">
+            <span>결제 금액</span>
+            <span class="font-bold text-lg text-primary" id="billing-product-price">₩39,000</span>
+          </div>
+        </div>
+        
+        <div class="billing-details-card mt-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="card-brand">VISA **** 4321</p>
+              <p class="card-holder text-xs text-secondary-desc">기본 결제 수단</p>
+            </div>
+            <i data-lucide="shield-check" class="text-joy"></i>
+          </div>
+        </div>
+      </div>
+      <div class="billing-footer mt-6">
+        <button class="action-btn-primary w-full" id="btn-confirm-billing">
+          <span>인증 및 결제하기</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script initialization -->
+  <script src="app.js"></script>
+</body>
+</html>
